@@ -8,7 +8,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from app import errors
 from app.config import settings
 from app.database import engine
-from app.routers import auth, diagnosis, patients
+from app.routers import auth, consultation, diagnosis, patients
 from app.security import get_current_doctor
 
 app = FastAPI(title="ClinicCare Mini EMR API", version="1.0.0")
@@ -33,6 +33,7 @@ auth_required = [Depends(get_current_doctor)]
 app.include_router(auth.router)
 app.include_router(diagnosis.router, dependencies=auth_required)
 app.include_router(patients.router, dependencies=auth_required)
+app.include_router(consultation.router, dependencies=auth_required)
 
 
 @app.get("/health", tags=["health"])
