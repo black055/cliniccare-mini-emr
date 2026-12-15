@@ -65,19 +65,20 @@ def list_consultations(
     db: Annotated[Session, Depends(get_db)],
     patient: Annotated[str, Query(max_length=120)] = "",
     patient_id: Annotated[int | None, Query(gt=0)] = None,
-    diagnosis: Annotated[str, Query(max_length=20)] = "",
+    diagnosis: Annotated[list[str], Query(max_length=20)] = [],
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ):
     """All doctors' notes, newest first, paginated.
 
     Filters (combined with AND): patient name or MRN contains `patient`
-    (case-insensitive), exact `patient_id`, and exact diagnosis code
-    `diagnosis` (case-insensitive).
+    (case-insensitive), exact `patient_id`, and diagnosis codes. Repeat
+    `diagnosis` to pass several codes (?diagnosis=E11.9&diagnosis=I10):
+    a note matches when it has any of them.
     """
     patient = patient.strip()
     # Codes are stored upper-case, so the diagnosis filter is an exact, indexed match.
-    diagnosis = diagnosis.strip().upper()
+    codes = [code.strip().upper() for code in diagnosis if code.strip()]
 
     # has() and any() turn into EXISTS subqueries on the related table.
     filters = []
@@ -90,8 +91,8 @@ def list_consultations(
         filters.append(Consultation.patient.has(matches_patient))
     if patient_id is not None:
         filters.append(Consultation.patient_id == patient_id)
-    if diagnosis:
-        filters.append(Consultation.diagnoses.any(DiagnosisCode.code == diagnosis))
+    if codes:
+        filters.append(Consultation.diagnoses.any(DiagnosisCode.code.in_(codes)))
 
     total = db.scalar(select(func.count()).select_from(Consultation).where(*filters))
     items = db.scalars(

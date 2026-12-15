@@ -134,6 +134,49 @@ def test_list_filters_by_diagnosis_code(client, auth_headers, patient):
         assert "R05.9" in [d["code"] for d in item["diagnoses"]]
 
 
+def test_list_filters_by_any_of_several_diagnosis_codes(client, auth_headers, patient):
+    cough = client.post(
+        "/consultation",
+        json={"patient_id": patient["id"], "notes": "Dry cough.", "diagnosis_codes": ["R05.9"]},
+        headers=auth_headers,
+    ).json()
+    fever = client.post(
+        "/consultation",
+        json={"patient_id": patient["id"], "notes": "Fever.", "diagnosis_codes": ["R50.9"]},
+        headers=auth_headers,
+    ).json()
+
+    response = client.get(
+        "/consultation",
+        params={"patient_id": patient["id"], "diagnosis": ["R05.9", "r50.9"]},
+        headers=auth_headers,
+    )
+
+    assert sorted(item["id"] for item in response.json()["items"]) == sorted([cough["id"], fever["id"]])
+
+
+def test_list_combines_patient_name_and_diagnosis_code(client, auth_headers, patient):
+    client.post(
+        "/consultation",
+        json={"patient_id": patient["id"], "notes": "Dry cough.", "diagnosis_codes": ["R05.9"]},
+        headers=auth_headers,
+    )
+    client.post(
+        "/consultation",
+        json={"patient_id": patient["id"], "notes": "Fever.", "diagnosis_codes": ["R50.9"]},
+        headers=auth_headers,
+    )
+
+    response = client.get(
+        "/consultation",
+        params={"patient": "patient echo", "diagnosis": "R50.9"},
+        headers=auth_headers,
+    )
+
+    items = response.json()["items"]
+    assert [item["notes"] for item in items] == ["Fever."]
+
+
 def test_get_one_consultation(client, auth_headers, patient):
     created = client.post(
         "/consultation",
