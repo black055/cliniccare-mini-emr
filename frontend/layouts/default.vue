@@ -1,6 +1,12 @@
 <script setup lang="ts">
+import type { NavigationMenuItem } from '@nuxt/ui'
+
 const { doctor, logout } = useAuth()
 const colorMode = useColorMode()
+
+const navItems: NavigationMenuItem[] = [
+  { label: 'Consultations', icon: 'i-lucide-list', to: '/consultations' }
+]
 
 const isDark = computed(() => colorMode.value === 'dark')
 
@@ -19,10 +25,17 @@ const initials = computed(() => {
   <div class="min-h-dvh">
     <header class="border-b border-default bg-default">
       <UContainer class="flex flex-wrap items-center gap-x-8 py-3 lg:h-16 lg:flex-nowrap lg:py-0">
-        <NuxtLink to="/" class="flex items-center gap-2 font-bold text-highlighted">
+        <NuxtLink to="/consultations" class="flex items-center gap-2 font-bold text-highlighted">
           <UIcon name="i-lucide-stethoscope" class="size-5.5 text-primary" />
           ClinicCare
         </NuxtLink>
+
+        <UNavigationMenu
+          :items="navItems"
+          highlight
+          :ui="{ linkLeadingIcon: 'hidden sm:block' }"
+          class="order-last -mx-2.5 w-full overflow-x-auto lg:order-none lg:mx-0 lg:w-auto"
+        />
 
         <div class="ms-auto flex items-center gap-2">
           <UButton

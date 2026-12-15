@@ -40,7 +40,7 @@ async function onSubmit() {
     passwordInput.value?.inputRef?.focus()
     return
   }
-  await navigateTo('/')
+  await navigateTo('/consultations')
 }
 </script>
 
