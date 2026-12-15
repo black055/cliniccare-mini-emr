@@ -11,5 +11,12 @@ export default defineNuxtConfig({
   },
   devServer: {
     port: 3000
+  },
+  vite: {
+    optimizeDeps: {
+      // Pre-bundled up front, so the dev server does not reload the page
+      // the first time a page that imports it is opened.
+      include: ['zod']
+    }
   }
 })

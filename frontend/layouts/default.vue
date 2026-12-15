@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const { doctor, logout } = useAuth()
 const colorMode = useColorMode()
 
 const isDark = computed(() => colorMode.value === 'dark')
@@ -6,6 +7,12 @@ const isDark = computed(() => colorMode.value === 'dark')
 function toggleColorMode() {
   colorMode.preference = isDark.value ? 'light' : 'dark'
 }
+
+// "Dr. Lim Mei Ling" -> "LM"
+const initials = computed(() => {
+  const words = (doctor.value?.full_name ?? '').replace(/^Dr\.?\s*/, '').split(' ')
+  return words.slice(0, 2).map(word => word.charAt(0)).join('')
+})
 </script>
 
 <template>
@@ -25,6 +32,11 @@ function toggleColorMode() {
             :aria-label="isDark ? 'Switch to light mode' : 'Switch to dark mode'"
             @click="toggleColorMode"
           />
+          <UAvatar :text="initials" :alt="doctor?.full_name" />
+          <span class="hidden text-sm font-medium text-highlighted sm:inline">{{ doctor?.full_name }}</span>
+          <UButton icon="i-lucide-log-out" color="neutral" variant="ghost" aria-label="Log out" @click="logout">
+            <span class="hidden sm:inline">Log out</span>
+          </UButton>
         </div>
       </UContainer>
     </header>
