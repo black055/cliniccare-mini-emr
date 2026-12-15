@@ -7,7 +7,7 @@ message (see errors.py), so write it for the user.
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 Gender = Literal["male", "female", "other"]
 
@@ -58,3 +58,43 @@ class PatientOut(ORMModel):
     name: str
     dob: date
     gender: Gender
+
+
+# --- Doctors and auth ------------------------------------------------------
+
+
+class DoctorBrief(ORMModel):
+    id: int
+    full_name: str
+
+
+class DoctorOut(ORMModel):
+    id: int
+    username: str
+    full_name: str
+
+
+class LoginRequest(BaseModel):
+    username: str = Field(max_length=150)
+    password: str = Field(max_length=128)
+
+    @field_validator("username")
+    @classmethod
+    def clean_username(cls, value: str) -> str:
+        value = value.strip().lower()
+        if not value:
+            raise ValueError("Username is required.")
+        return value
+
+    @field_validator("password")
+    @classmethod
+    def password_present(cls, value: str) -> str:
+        if not value:
+            raise ValueError("Password is required.")
+        return value
+
+
+class TokenOut(BaseModel):
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"
+    doctor: DoctorOut

@@ -39,3 +39,18 @@ def client(db):
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
+
+
+# --- Auth ------------------------------------------------------------------
+
+
+# Logging in runs bcrypt, which is slow on purpose, so log in once per test run.
+# Login only reads from the database, so it does not need the rollback above.
+@pytest.fixture(scope="session")
+def auth_headers():
+    with TestClient(app) as client:
+        response = client.post(
+            "/auth/login", json={"username": "dr.tan", "password": "clinic123"}
+        )
+    token = response.json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}

@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
@@ -8,7 +8,8 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from app import errors
 from app.config import settings
 from app.database import engine
-from app.routers import diagnosis, patients
+from app.routers import auth, diagnosis, patients
+from app.security import get_current_doctor
 
 app = FastAPI(title="ClinicCare Mini EMR API", version="1.0.0")
 
@@ -25,8 +26,13 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 
-app.include_router(diagnosis.router)
-app.include_router(patients.router)
+# Every route in these routers requires a valid token. The auth router is
+# public, except /auth/me which asks for the current doctor itself.
+auth_required = [Depends(get_current_doctor)]
+
+app.include_router(auth.router)
+app.include_router(diagnosis.router, dependencies=auth_required)
+app.include_router(patients.router, dependencies=auth_required)
 
 
 @app.get("/health", tags=["health"])
