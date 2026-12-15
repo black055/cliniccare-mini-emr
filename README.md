@@ -2,7 +2,7 @@
 
 A small web app for clinic doctors to record consultation notes. A doctor logs in,
 picks or adds a patient, tags the visit with ICD-10 diagnosis codes, writes the note,
-and can then browse all past notes or search them by patient name or MRN, or by diagnosis code.
+and can then browse all past notes or search them by patient name or MRN, diagnosis codes, or both.
 
 ## Stack
 

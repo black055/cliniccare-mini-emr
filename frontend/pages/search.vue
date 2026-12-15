@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { TabsItem } from '@nuxt/ui'
 import type { DiagnosisItem } from '~/components/DiagnosisPicker.vue'
 import type { Consultation, ConsultationPage } from '~/types/api'
 
@@ -9,50 +8,68 @@ const PAGE_SIZE = 20
 
 const api = useApi()
 
-const modes: TabsItem[] = [
-  { label: 'Patient name or MRN', value: 'patient', icon: 'i-lucide-user' },
-  { label: 'Diagnosis code', value: 'diagnosis', icon: 'i-lucide-list' }
-]
-const mode = ref<'patient' | 'diagnosis'>('patient')
 const patientName = ref('')
-const diagnosis = ref<DiagnosisItem>()
+const diagnoses = ref<DiagnosisItem[]>([])
+const formError = ref('')
 
-// The search the results on screen belong to: a patient name or a diagnosis.
-// It only changes when the doctor runs a search, not while they type.
-const searched = ref<{ patient?: string, diagnosis?: DiagnosisItem }>()
+// The search the results on screen belong to. It only changes when the
+// doctor presses Search, not while they type or pick codes.
+const searched = ref<{ patient: string, diagnoses: DiagnosisItem[] }>()
 const page = ref(1)
+
+const searchedCodes = computed(() => searched.value?.diagnoses.map(diagnosis => diagnosis.code) ?? [])
 
 const { data, status, refresh } = useAsyncData(
   'consultation-search',
-  () => api<ConsultationPage>('/consultation', {
-    query: {
-      // Query values left undefined are not sent
-      patient: searched.value?.patient,
-      diagnosis: searched.value?.diagnosis?.code,
-      page: page.value,
-      page_size: PAGE_SIZE
+  async () => {
+    // Nothing searched yet, or the form was cleared
+    if (!searched.value) {
+      return null
     }
-  }),
+    return api<ConsultationPage>('/consultation', {
+      query: {
+        patient: searched.value.patient,
+        // Several codes are sent as diagnosis=I10&diagnosis=E11.9
+        diagnosis: searchedCodes.value,
+        page: page.value,
+        page_size: PAGE_SIZE
+      }
+    })
+  },
   { lazy: true, immediate: false, watch: [searched, page] }
 )
 
 function search() {
   const name = patientName.value.trim()
-  if (mode.value === 'patient' && name) {
-    searched.value = { patient: name }
-  } else if (mode.value === 'diagnosis' && diagnosis.value) {
-    searched.value = { diagnosis: diagnosis.value }
-  } else {
+  if (!name && diagnoses.value.length === 0) {
+    formError.value = 'Enter a patient name or MRN, pick a diagnosis code, or both.'
     return
   }
+  formError.value = ''
+  searched.value = { patient: name, diagnoses: [...diagnoses.value] }
   page.value = 1
 }
 
+function clearSearch() {
+  patientName.value = ''
+  diagnoses.value = []
+  formError.value = ''
+  searched.value = undefined
+  page.value = 1
+}
+
+const canClear = computed(() => patientName.value !== '' || diagnoses.value.length > 0 || searched.value !== undefined)
+
 const emptyText = computed(() => {
-  if (searched.value?.diagnosis) {
-    return `No notes with ${searched.value.diagnosis.code} yet. Try another code or search by patient name.`
+  const name = searched.value?.patient
+  const codes = searchedCodes.value.join(' or ')
+  if (name && codes) {
+    return `No notes for patients matching "${name}" with ${codes}. Remove one of the filters to see more.`
   }
-  return `No notes match "${searched.value?.patient}". Check the spelling or search by diagnosis code.`
+  if (name) {
+    return `No notes match "${name}". Check the spelling.`
+  }
+  return `No notes with ${codes} yet. Try another code.`
 })
 
 const route = useRoute()
@@ -71,38 +88,38 @@ function openNote(consultation: Consultation) {
         Search notes
       </h1>
       <p class="mt-1 text-sm text-muted">
-        Find notes by patient name or MRN, or by diagnosis code.
+        Find notes by patient name or MRN, by diagnosis codes, or by both.
       </p>
     </div>
 
-    <form class="mb-4 flex flex-wrap items-center gap-3" @submit.prevent="search">
-      <UTabs v-model="mode" :items="modes" :content="false" class="w-full sm:w-auto" />
+    <UCard class="mb-5" :ui="{ body: 'sm:p-6' }">
+      <form class="grid items-start gap-4 sm:grid-cols-2" @submit.prevent="search">
+        <UFormField label="Patient name or MRN">
+          <UInput
+            v-model="patientName"
+            icon="i-lucide-user"
+            placeholder="For example Tan or 000002"
+            autofocus
+            class="w-full"
+          />
+        </UFormField>
 
-      <div class="min-w-0 flex-1 basis-56">
-        <UInput
-          v-if="mode === 'patient'"
-          v-model="patientName"
-          icon="i-lucide-search"
-          placeholder="Patient name or MRN"
-          aria-label="Patient name or MRN"
-          autofocus
-          class="w-full"
-        />
-        <!-- Picking a code is a deliberate choice, so it runs the search straight away. -->
-        <DiagnosisPicker
-          v-else
-          v-model="diagnosis"
-          placeholder="Diagnosis code or word"
-          aria-label="Diagnosis code"
-          @update:model-value="search"
-        />
-      </div>
+        <UFormField label="Diagnosis codes" help="A note matches when it has any of the codes you pick.">
+          <DiagnosisPicker v-model="diagnoses" multiple placeholder="Type a code or a word, for example I10" />
+        </UFormField>
 
-      <UButton type="submit" label="Search" />
-    </form>
+        <div class="flex flex-wrap items-center gap-2 sm:col-span-2">
+          <UButton type="submit" label="Search" icon="i-lucide-search" />
+          <UButton v-if="canClear" label="Clear" color="neutral" variant="ghost" @click="clearSearch" />
+          <p v-if="formError" class="text-sm text-error" role="alert">
+            {{ formError }}
+          </p>
+        </div>
+      </form>
+    </UCard>
 
-    <p v-if="status === 'idle'" class="text-sm text-muted">
-      Type a name and press Enter, or switch to Diagnosis code and pick a code.
+    <p v-if="!searched" class="text-sm text-muted">
+      Matching notes show here.
     </p>
 
     <UAlert
@@ -120,13 +137,12 @@ function openNote(consultation: Consultation) {
     <template v-else>
       <p v-if="data?.total" class="mb-3 flex flex-wrap items-center gap-1.5 text-sm">
         <span class="font-semibold text-highlighted">{{ data.total }} {{ data.total === 1 ? 'note' : 'notes' }}</span>
-        <template v-if="searched?.diagnosis">
-          with
-          <UBadge :label="searched.diagnosis.code" variant="subtle" />
-          {{ searched.diagnosis.description }}
+        <template v-if="searched.patient">
+          for patients matching "{{ searched.patient }}"
         </template>
-        <template v-else>
-          for patients matching "{{ searched?.patient }}"
+        <template v-if="searchedCodes.length">
+          {{ searchedCodes.length === 1 ? 'with' : 'with any of' }}
+          <UBadge v-for="code in searchedCodes" :key="code" :label="code" variant="subtle" />
         </template>
       </p>
 
@@ -137,7 +153,7 @@ function openNote(consultation: Consultation) {
         :page-size="PAGE_SIZE"
         :loading="status === 'pending'"
         :empty="emptyText"
-        :highlight-code="searched?.diagnosis?.code"
+        :highlight-codes="searchedCodes"
         @open="openNote"
       />
     </template>

@@ -8,8 +8,8 @@ const props = defineProps<{
   pageSize: number
   loading: boolean
   empty: string
-  // Diagnosis code to show in the primary colour, e.g. the one searched for
-  highlightCode?: string
+  // Diagnosis codes to show in the primary colour, e.g. the ones searched for
+  highlightCodes?: string[]
 }>()
 
 const page = defineModel<number>('page', { required: true })
@@ -110,7 +110,7 @@ function onKeydown(event: KeyboardEvent) {
           <UTooltip v-for="diagnosis in row.original.diagnoses" :key="diagnosis.code" :text="diagnosis.description">
             <UBadge
               :label="diagnosis.code"
-              :color="diagnosis.code === highlightCode ? 'primary' : 'neutral'"
+              :color="highlightCodes?.includes(diagnosis.code) ? 'primary' : 'neutral'"
               variant="subtle"
             />
           </UTooltip>
