@@ -13,3 +13,8 @@ def get_db() -> Iterator[Session]:
     """One session per request, always closed afterwards."""
     with SessionLocal() as session:
         yield session
+
+
+def escape_like(term: str) -> str:
+    """Escape LIKE wildcards so user input is matched literally (escape char: \\)."""
+    return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")

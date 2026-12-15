@@ -5,6 +5,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import settings
 from app.database import engine
+from app.routers import diagnosis
 
 app = FastAPI(title="ClinicCare Mini EMR API", version="1.0.0")
 
@@ -14,6 +15,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["Authorization", "Content-Type"],
 )
+
+app.include_router(diagnosis.router)
 
 
 @app.get("/health", tags=["health"])
