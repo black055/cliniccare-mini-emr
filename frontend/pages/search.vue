@@ -5,6 +5,7 @@ import type { Consultation, ConsultationPage } from '~/types/api'
 useHead({ title: 'Search notes' })
 
 const PAGE_SIZE = 20
+const DIAGNOSIS_HELP = 'A note matches when it has any of the codes you pick.'
 
 const api = useApi()
 
@@ -45,26 +46,58 @@ function search() {
     formError.value = 'Enter a patient name or MRN, pick a diagnosis code, or both.'
     return
   }
+  runSearch(name, [...diagnoses.value])
+}
+
+// Puts the filters in the form and shows their results. With no filters
+// left, the page goes back to its starting state.
+function runSearch(patient: string, codes: DiagnosisItem[]) {
+  patientName.value = patient
+  diagnoses.value = codes
   formError.value = ''
-  searched.value = { patient: name, diagnoses: [...diagnoses.value] }
   page.value = 1
+  if (!patient && codes.length === 0) {
+    searched.value = undefined
+    return
+  }
+  searched.value = { patient, diagnoses: codes }
+}
+
+// The chip or button that was clicked is gone, so move focus to the form
+const nameInput = useTemplateRef('nameInput')
+function focusNameField() {
+  nameInput.value?.inputRef?.focus()
+}
+
+function removePatientFilter() {
+  runSearch('', searched.value?.diagnoses ?? [])
+  focusNameField()
+}
+
+function removeCodeFilter(code: string) {
+  const codes = searched.value?.diagnoses.filter(diagnosis => diagnosis.code !== code) ?? []
+  runSearch(searched.value?.patient ?? '', codes)
+  focusNameField()
 }
 
 function clearSearch() {
-  patientName.value = ''
-  diagnoses.value = []
-  formError.value = ''
-  searched.value = undefined
-  page.value = 1
+  runSearch('', [])
+  focusNameField()
 }
 
-const canClear = computed(() => patientName.value !== '' || diagnoses.value.length > 0 || searched.value !== undefined)
+const resultText = computed(() => {
+  if (status.value === 'pending') {
+    return 'Searching…'
+  }
+  const total = data.value?.total ?? 0
+  return `${total} ${total === 1 ? 'note' : 'notes'}`
+})
 
 const emptyText = computed(() => {
   const name = searched.value?.patient
   const codes = searchedCodes.value.join(' or ')
   if (name && codes) {
-    return `No notes for patients matching "${name}" with ${codes}. Remove one of the filters to see more.`
+    return `No notes for patients matching "${name}" with ${codes}. Remove a filter above to see more.`
   }
   if (name) {
     return `No notes match "${name}". Check the spelling.`
@@ -92,10 +125,11 @@ function openNote(consultation: Consultation) {
       </p>
     </div>
 
-    <UCard class="mb-5" :ui="{ body: 'sm:p-6' }">
-      <form class="grid items-start gap-4 sm:grid-cols-2" @submit.prevent="search">
-        <UFormField label="Patient name or MRN">
+    <UCard class="mb-5" :ui="{ body: 'sm:p-5' }">
+      <form class="flex flex-col gap-4 sm:flex-row sm:items-start" @submit.prevent="search">
+        <UFormField label="Patient name or MRN" class="sm:w-64">
           <UInput
+            ref="nameInput"
             v-model="patientName"
             icon="i-lucide-user"
             placeholder="For example Tan or 000002"
@@ -104,18 +138,22 @@ function openNote(consultation: Consultation) {
           />
         </UFormField>
 
-        <UFormField label="Diagnosis codes" help="A note matches when it has any of the codes you pick.">
+        <UFormField label="Diagnosis codes" class="sm:flex-1" :ui="{ labelWrapper: 'justify-start gap-1' }">
+          <template #hint>
+            <UTooltip :text="DIAGNOSIS_HELP">
+              <UButton icon="i-lucide-circle-help" :aria-label="DIAGNOSIS_HELP" color="neutral" variant="link" size="xs" class="p-0" />
+            </UTooltip>
+          </template>
           <DiagnosisPicker v-model="diagnoses" multiple placeholder="Type a code or a word, for example I10" />
         </UFormField>
 
-        <div class="flex flex-wrap items-center gap-2 sm:col-span-2">
-          <UButton type="submit" label="Search" icon="i-lucide-search" />
-          <UButton v-if="canClear" label="Clear" color="neutral" variant="ghost" @click="clearSearch" />
-          <p v-if="formError" class="text-sm text-error" role="alert">
-            {{ formError }}
-          </p>
-        </div>
+        <!-- sm:mt-6 lines the button up with the inputs, below their labels -->
+        <UButton type="submit" label="Search" icon="i-lucide-search" class="justify-center sm:mt-6" />
       </form>
+
+      <p v-if="formError" class="mt-3 text-sm text-error" role="alert">
+        {{ formError }}
+      </p>
     </UCard>
 
     <p v-if="!searched" class="text-sm text-muted">
@@ -135,16 +173,32 @@ function openNote(consultation: Consultation) {
     />
 
     <template v-else>
-      <p v-if="data?.total" class="mb-3 flex flex-wrap items-center gap-1.5 text-sm">
-        <span class="font-semibold text-highlighted">{{ data.total }} {{ data.total === 1 ? 'note' : 'notes' }}</span>
-        <template v-if="searched.patient">
-          for patients matching "{{ searched.patient }}"
-        </template>
-        <template v-if="searchedCodes.length">
-          {{ searchedCodes.length === 1 ? 'with' : 'with any of' }}
-          <UBadge v-for="code in searchedCodes" :key="code" :label="code" variant="subtle" />
-        </template>
-      </p>
+      <!-- The filters in use. Each one can be removed on its own. -->
+      <div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
+        <span class="mr-1 font-semibold text-highlighted" aria-live="polite">{{ resultText }}</span>
+        <UButton
+          v-if="searched.patient"
+          :label="`Patient: ${searched.patient}`"
+          :aria-label="`Remove filter patient ${searched.patient}`"
+          class="max-w-full"
+          trailing-icon="i-lucide-x"
+          color="neutral"
+          variant="subtle"
+          size="sm"
+          @click="removePatientFilter"
+        />
+        <UButton
+          v-for="code in searchedCodes"
+          :key="code"
+          :label="code"
+          :aria-label="`Remove filter ${code}`"
+          trailing-icon="i-lucide-x"
+          variant="subtle"
+          size="sm"
+          @click="removeCodeFilter(code)"
+        />
+        <UButton label="Clear all" color="neutral" variant="link" size="sm" @click="clearSearch" />
+      </div>
 
       <ConsultationTable
         v-model:page="page"

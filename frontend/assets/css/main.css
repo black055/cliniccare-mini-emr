@@ -11,6 +11,8 @@
   --ui-primary: var(--ui-color-primary-700);
   --ui-error: var(--ui-color-error-700);
   --ui-success: var(--ui-color-success-700);
+  /* Page background behind the cards, one step darker than the cards */
+  --page-bg: var(--ui-color-neutral-50);
 }
 
 .dark {
@@ -19,4 +21,5 @@
   --ui-primary: var(--ui-color-primary-400);
   --ui-error: var(--ui-color-error-400);
   --ui-success: var(--ui-color-success-400);
+  --page-bg: var(--ui-color-neutral-950);
 }

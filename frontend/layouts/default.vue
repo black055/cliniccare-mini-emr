@@ -25,7 +25,7 @@ const initials = computed(() => {
 </script>
 
 <template>
-  <div class="min-h-dvh">
+  <div class="min-h-dvh bg-(--page-bg)">
     <header class="border-b border-default bg-default">
       <UContainer class="flex flex-wrap items-center gap-x-8 py-3 lg:h-16 lg:flex-nowrap lg:py-0">
         <NuxtLink to="/consultations" class="flex items-center gap-2 font-bold text-highlighted">

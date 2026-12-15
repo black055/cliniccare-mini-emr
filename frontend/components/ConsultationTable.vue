@@ -63,7 +63,7 @@ function onKeydown(event: KeyboardEvent) {
       :empty="empty"
       :loading="loading"
       :aria-busy="loading"
-      :ui="{ base: 'w-full min-w-4xl table-fixed', td: 'py-3 align-top' }"
+      :ui="{ base: 'w-full min-w-4xl table-fixed', thead: 'bg-elevated/50', td: 'py-3 align-top' }"
       @select="onSelect"
       @keydown="onKeydown"
     >
@@ -119,7 +119,7 @@ function onKeydown(event: KeyboardEvent) {
 
       <template #note-cell="{ row }">
         <USkeleton v-if="showSkeleton" class="h-4 w-full max-w-72" />
-        <p v-else class="truncate">
+        <p v-else class="line-clamp-2 whitespace-normal">
           {{ row.original.notes }}
         </p>
       </template>

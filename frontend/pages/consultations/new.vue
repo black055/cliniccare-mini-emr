@@ -127,71 +127,72 @@ function focusFirstError(errors: FormErrorWithId[]) {
       :state="state"
       :disabled="saving"
       :loading-auto="false"
-      class="flex flex-col gap-5"
       @submit="onSubmit"
       @error="onError"
     >
-      <UFormField
-        label="Patient"
-        name="patient"
-        :hint="patientHint"
-        help="Search by name or MRN. Not found? Type the full name and choose Add new patient."
-        required
-      >
-        <!-- A patient added in the new-patient modal is set without an input event, so
-             the form does not re-check the field: clear its error on every pick instead. -->
-        <PatientPicker v-model="state.patient" @update:model-value="form?.clear('patient')" />
-      </UFormField>
+      <UCard :ui="{ body: 'flex flex-col gap-5 sm:p-6', footer: 'flex justify-end gap-2 sm:px-6' }">
+        <UFormField
+          label="Patient"
+          name="patient"
+          :hint="patientHint"
+          help="Search by name or MRN. Not found? Type the full name and choose Add new patient."
+          required
+        >
+          <!-- A patient added in the new-patient modal is set without an input event, so
+               the form does not re-check the field: clear its error on every pick instead. -->
+          <PatientPicker v-model="state.patient" @update:model-value="form?.clear('patient')" />
+        </UFormField>
 
-      <UFormField
-        label="Date and time"
-        name="consulted_at"
-        help="Defaults to now. Change it if you are recording an earlier visit."
-        required
-      >
-        <UInput
-          v-model="state.consulted_at"
-          type="datetime-local"
-          :max="toDateTimeInputValue(new Date())"
-          class="w-full sm:max-w-70"
+        <UFormField
+          label="Date and time"
+          name="consulted_at"
+          help="Defaults to now. Change it if you are recording an earlier visit."
+          required
+        >
+          <UInput
+            v-model="state.consulted_at"
+            type="datetime-local"
+            :max="toDateTimeInputValue(new Date())"
+            class="w-full sm:max-w-70"
+          />
+        </UFormField>
+
+        <UFormField
+          label="Diagnoses"
+          name="diagnoses"
+          help="Type a code or a word, for example J06 or cough. Pick as many as apply."
+          required
+        >
+          <DiagnosisPicker
+            v-model="state.diagnoses"
+            multiple
+            placeholder="Type a code or a word, for example J06 or cough"
+          />
+        </UFormField>
+
+        <!-- eager-validation: re-check while typing. Otherwise the error only clears on blur,
+             and the Save button jumps up under the pointer and the first click is lost. -->
+        <UFormField label="Note" name="notes" :hint="`${state.notes.length} / ${NOTES_MAX}`" required eager-validation>
+          <UTextarea v-model="state.notes" :rows="6" :maxlength="NOTES_MAX" autoresize class="w-full" />
+        </UFormField>
+
+        <UAlert
+          v-if="saveError"
+          title="Could not save the consultation."
+          :description="saveError"
+          icon="i-lucide-circle-alert"
+          color="error"
+          variant="subtle"
+          role="alert"
         />
-      </UFormField>
 
-      <UFormField
-        label="Diagnoses"
-        name="diagnoses"
-        help="Type a code or a word, for example J06 or cough. Pick as many as apply."
-        required
-      >
-        <DiagnosisPicker
-          v-model="state.diagnoses"
-          multiple
-          placeholder="Type a code or a word, for example J06 or cough"
-        />
-      </UFormField>
-
-      <!-- eager-validation: re-check while typing. Otherwise the error only clears on blur,
-           and the Save button jumps up under the pointer and the first click is lost. -->
-      <UFormField label="Note" name="notes" :hint="`${state.notes.length} / ${NOTES_MAX}`" required eager-validation>
-        <UTextarea v-model="state.notes" :rows="6" :maxlength="NOTES_MAX" autoresize class="w-full" />
-      </UFormField>
-
-      <UAlert
-        v-if="saveError"
-        title="Could not save the consultation."
-        :description="saveError"
-        icon="i-lucide-circle-alert"
-        color="error"
-        variant="subtle"
-        role="alert"
-      />
-
-      <div class="flex items-center gap-2">
-        <UButton type="submit" :loading="saving">
-          {{ saving ? 'Saving' : 'Save consultation' }}
-        </UButton>
-        <UButton label="Cancel" color="neutral" variant="outline" to="/consultations" :disabled="saving" />
-      </div>
+        <template #footer>
+          <UButton label="Cancel" color="neutral" variant="outline" to="/consultations" :disabled="saving" />
+          <UButton type="submit" :loading="saving">
+            {{ saving ? 'Saving' : 'Save consultation' }}
+          </UButton>
+        </template>
+      </UCard>
     </UForm>
   </div>
 </template>

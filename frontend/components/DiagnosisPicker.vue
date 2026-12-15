@@ -18,6 +18,9 @@ const api = useApi()
 const searchTerm = ref('')
 const debouncedTerm = refDebounced(searchTerm, 200)
 
+// Closed on Tab, so the list does not stay open over the next field
+const open = ref(false)
+
 const { data: diagnoses, status } = useAsyncData(
   'diagnosis-search',
   () => api<Diagnosis[]>('/diagnosis', { query: { search: debouncedTerm.value } }),
@@ -45,14 +48,17 @@ function blockEnterWhileSearching(event: KeyboardEvent) {
   <UInputMenu
     v-model="model"
     v-model:search-term="searchTerm"
+    v-model:open="open"
     :items="items"
     :multiple="multiple"
     :label-key="multiple ? 'code' : 'label'"
     icon="i-lucide-search"
     :loading="status === 'pending'"
     :placeholder="placeholder"
+    open-on-click
     ignore-filter
     class="w-full"
+    @keydown.tab="open = false"
     @keydown.enter.capture="blockEnterWhileSearching"
   >
     <template #item-label="{ item }">
