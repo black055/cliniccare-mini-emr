@@ -1,0 +1,22 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+@theme {
+  --font-sans: 'Public Sans', sans-serif;
+}
+
+/* Darker shades than the defaults so text on these colours meets WCAG AA
+   on a white background. Dark mode keeps the library's lighter shades. */
+:root {
+  --ui-primary: var(--ui-color-primary-700);
+  --ui-error: var(--ui-color-error-700);
+  --ui-success: var(--ui-color-success-700);
+}
+
+.dark {
+  /* Light icons and scrollbars in native controls, e.g. the date pickers */
+  color-scheme: dark;
+  --ui-primary: var(--ui-color-primary-400);
+  --ui-error: var(--ui-color-error-400);
+  --ui-success: var(--ui-color-success-400);
+}
