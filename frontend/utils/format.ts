@@ -55,3 +55,13 @@ export function formatAge(dob: string) {
 export function formatGender(gender: Gender) {
   return gender.charAt(0).toUpperCase() + gender.slice(1)
 }
+
+// Value for <input type="date">: "2026-12-07", local time
+export function toDateInputValue(date: Date) {
+  return `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`
+}
+
+// Value for <input type="datetime-local">: "2026-12-07T14:32", local time
+export function toDateTimeInputValue(date: Date) {
+  return `${toDateInputValue(date)}T${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}`
+}

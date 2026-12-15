@@ -15,8 +15,8 @@ export default defineNuxtConfig({
   vite: {
     optimizeDeps: {
       // Pre-bundled up front, so the dev server does not reload the page
-      // the first time a page that imports it is opened.
-      include: ['zod']
+      // the first time a page that imports them is opened.
+      include: ['zod', '@vueuse/core']
     }
   }
 })

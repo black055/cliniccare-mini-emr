@@ -45,6 +45,7 @@ function openNote(consultation: Consultation) {
           {{ subtitle }}
         </p>
       </div>
+      <UButton label="New consultation" icon="i-lucide-plus" to="/consultations/new" />
     </div>
 
     <UAlert
@@ -66,7 +67,7 @@ function openNote(consultation: Consultation) {
       :total="data?.total ?? 0"
       :page-size="PAGE_SIZE"
       :loading="status === 'pending'"
-      empty="No consultations yet."
+      empty="No consultations yet. Use New consultation to add the first one."
       @open="openNote"
     />
 

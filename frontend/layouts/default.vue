@@ -5,7 +5,9 @@ const { doctor, logout } = useAuth()
 const colorMode = useColorMode()
 
 const navItems: NavigationMenuItem[] = [
-  { label: 'Consultations', icon: 'i-lucide-list', to: '/consultations' }
+  // exact: otherwise this item would also be active on /consultations/new
+  { label: 'Consultations', icon: 'i-lucide-list', to: '/consultations', exact: true },
+  { label: 'New consultation', icon: 'i-lucide-file-plus', to: '/consultations/new' }
 ]
 
 const isDark = computed(() => colorMode.value === 'dark')
